@@ -48,7 +48,7 @@ jobs:
       - run: cargo fmt --all -- --check
 
   actionlint:
-    uses: kitsuyui/gh-actions-workflows/.github/workflows/actionlint.yml@36728609c2c48e73b25172ed650de9437a0dfad8 # main
+    uses: kitsuyui/gh-actions-workflows/.github/workflows/actionlint.yml@255b10f5d341e3292a4ee5ddfab4fc19500b198f # main
     with:
       shellcheck: disabled
   lint:
