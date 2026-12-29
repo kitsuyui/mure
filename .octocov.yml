@@ -3,6 +3,11 @@ coverage:
   acceptable: 70%
   paths:
     - coverage.lcov
+# octocov classifies whole files as code or test, so unit tests inlined in
+# `src/**` (`#[cfg(test)]`) cannot be separated from the code they test.
+# Listing `src/**` under `test` would count the same lines on both sides and
+# make the ratio meaningless. This ratio therefore tracks only the integration
+# tests in `tests/`; unit-test inventory is covered by `coverage` below.
 codeToTestRatio:
   acceptable: 1:0.005
   code:

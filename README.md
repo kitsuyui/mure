@@ -171,7 +171,10 @@ Edit `.gitignore.in` instead of `.gitignore` directly.
 The `octocov` workflow enforces the repository's metric thresholds:
 
 - line coverage must stay at or above 70%
-- the code-to-test ratio must stay at or above 1:0.005
+- the code-to-test ratio must stay at or above 1:0.005. This ratio counts only
+  integration tests under `tests/`; unit tests inlined in `src/**` are not
+  included because octocov classifies whole files, so use line coverage to
+  judge unit-test changes
 - test execution time in GitHub Actions must stay under 10 minutes
 
 ## Development
