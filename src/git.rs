@@ -81,10 +81,7 @@ impl RepositorySupport for Repository {
 
         let name = head.shorthand()?;
         let branch = self.find_branch(name, BranchType::Local)?;
-        let Some(branch_name) = branch.name()? else {
-            return Err(mure_error::Error::from_str("branch name is not found"));
-        };
-        Ok(branch_name.to_string())
+        Ok(branch.name()?.to_string())
     }
 
     fn pull_fast_forwarded(
