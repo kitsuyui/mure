@@ -3,6 +3,11 @@ coverage:
   acceptable: 70%
   paths:
     - coverage.lcov
+# The code-to-test ratio is measured per file: a file is either code or test.
+# Unit tests inlined in src/** (#[cfg(test)]) cannot be separated from the code
+# they live in, so adding src/** to `test` would count the same lines twice.
+# This ratio therefore tracks integration tests under tests/ only; unit-test
+# inventory is covered by the coverage gate above.
 codeToTestRatio:
   acceptable: 1:0.005
   code:
