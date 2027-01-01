@@ -27,13 +27,8 @@ pub fn refresh_main(
                 .to_string(),
             None => repo_path.to_string_lossy().to_string(),
         };
-        match refresh(&repo_path, verbosity) {
-            Ok(r) => {
-                if let RefreshStatus::Update { message, .. } = r {
-                    println!("{message}");
-                }
-            }
-            Err(e) => eprintln!("{e}"),
+        if let RefreshStatus::Update { message, .. } = refresh(&repo_path, verbosity)? {
+            println!("{message}");
         }
     }
     Ok(())
@@ -69,6 +64,7 @@ pub fn refresh_all(config: &Config, verbosity: Verbosity) -> Result<(), Error> {
         print_refresh_all_message(verbosity, "No repositories found")?;
         return Ok(());
     }
+    let mut first_error = None;
     for repo in repos {
         match repo {
             Ok(mure_repo) => {
@@ -106,15 +102,24 @@ pub fn refresh_all(config: &Config, verbosity: Verbosity) -> Result<(), Error> {
                     },
                     Err(e) => {
                         eprintln!("{}", e.message());
+                        if first_error.is_none() {
+                            first_error = Some(e);
+                        }
                     }
                 }
             }
             Err(e) => {
                 eprintln!("{}", e.message());
+                if first_error.is_none() {
+                    first_error = Some(e);
+                }
             }
         }
     }
-    Ok(())
+    match first_error {
+        Some(e) => Err(e),
+        None => Ok(()),
+    }
 }
 
 fn print_refresh_all_message(verbosity: Verbosity, message: &str) -> Result<(), Error> {
@@ -345,6 +350,43 @@ mod tests {
         .unwrap();
 
         refresh_all(&config, Verbosity::Verbose).unwrap();
+    }
+
+    #[test]
+    fn test_refresh_main_returns_refresh_error() {
+        let temp_dir = Temp::new_dir().expect("failed to create temp dir");
+
+        let config: Config = toml::from_str(
+            format!(
+                r#"
+            [core]
+            base_dir = "{}"
+
+            [github]
+            username = "kitsuyui"
+
+            [shell]
+            cd_shims = "mucd"
+        "#,
+                temp_dir.to_str().unwrap()
+            )
+            .as_str(),
+        )
+        .unwrap();
+        let store = config.repo_store_path("github.com", "kitsuyui", "mure");
+        std::fs::create_dir_all(store.parent().unwrap()).unwrap();
+        // the default branch can't be resolved for a remote outside of GitHub
+        Repository::init(&store)
+            .unwrap()
+            .remote("origin", "/nonexistent")
+            .unwrap();
+        let work = config.repo_work_path("github.com", "kitsuyui", "mure");
+        std::fs::create_dir_all(work.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&store, work).unwrap();
+
+        let repository = Some("mure".to_string());
+        assert!(refresh_main(&config, false, repository, Verbosity::Normal).is_err());
+        assert!(refresh_main(&config, true, None, Verbosity::Normal).is_err());
     }
 
     #[test]
